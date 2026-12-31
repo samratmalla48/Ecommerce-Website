@@ -21,14 +21,17 @@ app.use(express.urlencoded({ extended: true }));
 //Upload image
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-app.use('./assets/uploads', express.static(path.join(__dirname, '../frontend/public/assets/uploads/')));
+const uploadDir = path.join(__dirname, '../frontend/public/assets/uploads');
+app.use('/assets/uploads', express.static(uploadDir));
 
 const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, '../frontend/public/assets/uploads/');
-    },
+    destination: uploadDir,
     filename: (req, file, cb) => {
-        cb(null, req.body.name);
+        const name = req.body.name;
+        if (typeof name !== 'string' || /[\\/]/.test(name) || !/\.(png|jpe?g|webp|gif)$/i.test(name)) {
+            return cb(new Error('Invalid image filename'));
+        }
+        cb(null, name);
     },
 });
 
@@ -36,6 +39,7 @@ const upload = multer({storage});
 app.post('/api/upload', upload.single('file'), (req, res) => {
     try {
 
+        if (!req.file) return res.status(400).json('Image required');
         return res.status(200).json('Image uploaded successfully!');
 
     } catch(error) {
